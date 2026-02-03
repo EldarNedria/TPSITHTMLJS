@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Biblioteca - Visualizza</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; margin:20px; color:#222 }
+    table { border-collapse: collapse; width:100%; max-width:1000px }
+    th, td { border:1px solid #ccc; padding:8px; text-align:left }
+    th { background:#f2f2f2 }
+    .controls { margin-bottom:12px }
+    .small { font-size:0.9em; color:#555 }
+  </style>
+</head>
+<body>
+  <h1>Biblioteca</h1>
+
+  <div class="controls">
+    <button id="backBtn">← Torna alla form</button>
+    <button id="downloadBtn">Scarica .json</button>
+    <input id="fileInput" type="file" accept=".json" />
+    <button id="clearBtn">Svuota biblioteca</button>
+    <div class="small">La tabella mostra il contenuto salvato in localStorage.</div>
+  </div>
+
+  <div id="tableContainer"></div>
+
+  <script>
+    function getLibrary() {
+      const raw = localStorage.getItem('biblioteca');
+      return raw ? JSON.parse(raw) : [];
+    }
+    function saveLibrary(lib) { localStorage.setItem('biblioteca', JSON.stringify(lib, null, 2)); }
+
+    function renderTable() {
+      const lib = getLibrary();
+      const container = document.getElementById('tableContainer');
+      if (lib.length === 0) {
+        container.innerHTML = '<p>Nessun libro nella biblioteca.</p>';
+        return;
+      }
+      let html = '<table><thead><tr><th>#</th><th>Titolo</th><th>Autore</th><th>Editore</th><th>Anno</th><th>ISBN</th><th>Note</th><th>Aggiunto</th></tr></thead><tbody>';
+      lib.forEach((b, i) => {
+        html += `<tr>
+          <td>${i+1}</td>
+          <td>${escapeHtml(b.title||'')}</td>
+          <td>${escapeHtml(b.author||'')}</td>
+          <td>${escapeHtml(b.publisher||'')}</td>
+          <td>${b.year||''}</td>
+          <td>${escapeHtml(b.isbn||'')}</td>
+          <td>${escapeHtml(b.notes||'')}</td>
+          <td>${b.addedAt ? new Date(b.addedAt).toLocaleString() : ''}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; });
+    }
+
+    function downloadLibrary() {
+      const lib = getLibrary();
+      const blob = new Blob([JSON.stringify(lib, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'biblioteca.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleFileSelect(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) {
+            alert('File JSON non valido: ci si aspetta un array di libri');
+            return;
+          }
+          saveLibrary(data);
+          renderTable();
+        } catch (err) {
+          alert('Errore nella lettura del file JSON');
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
+    }
+
+    document.getElementById('backBtn').addEventListener('click', () => { window.location.href = 'Biblioteca.html'; });
+    document.getElementById('downloadBtn').addEventListener('click', downloadLibrary);
+    document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (confirm('Svuotare completamente la biblioteca?')) {
+        saveLibrary([]);
+        renderTable();
+      }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>

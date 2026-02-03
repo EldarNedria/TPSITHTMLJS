@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Biblioteca - Aggiungi libro</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; color:#222 }
+    label { display:block; margin-top:8px }
+    input, select, textarea { width:100%; max-width:400px; padding:6px; }
+    button { margin-top:12px; padding:8px 12px; }
+    .small { font-size:0.9em; color:#555 }
+    .success { color: green; margin-top:8px }
+  </style>
+</head>
+<body>
+  <h1>Biblioteca – Inserisci nuovo libro</h1>
+
+  <form id="bookForm">
+    <label>Titolo
+      <input id="title" name="title" required />
+    </label>
+
+    <label>Autore
+      <input id="author" name="author" required />
+    </label>
+
+    <label>Editore
+      <input id="publisher" name="publisher" />
+    </label>
+
+    <label>Anno
+      <input id="year" name="year" type="number" min="0" max="9999" />
+    </label>
+
+    <label>ISBN
+      <input id="isbn" name="isbn" />
+    </label>
+
+    <label>Note
+      <textarea id="notes" name="notes" rows="3"></textarea>
+    </label>
+
+    <button type="submit">Aggiungi libro</button>
+  </form>
+
+  <div class="success" id="message" aria-live="polite"></div>
+
+  <p class="small">
+    La biblioteca viene salvata in locale (localStorage). Puoi
+    <button id="downloadBtn">Scarica .json</button>
+    oppure <input id="fileInput" type="file" accept=".json" /> per caricare un file .json (sovrascrive la biblioteca).
+  </p>
+
+  <p>
+    <a href="Biblioteca_view.html">Visualizza biblioteca (pagina nuova)</a>
+  </p>
+
+  <script>
+    // Funzioni principali: getLibrary, saveLibrary, addBook, downloadLibrary, loadFromFile
+
+    function getLibrary() {
+      const raw = localStorage.getItem('biblioteca');
+      return raw ? JSON.parse(raw) : [];
+    }
+
+    function saveLibrary(lib) {
+      localStorage.setItem('biblioteca', JSON.stringify(lib, null, 2));
+    }
+
+    // Aggiunge il libro dalla form alla biblioteca
+    function addBook(e) {
+      e.preventDefault();
+      const book = {
+        title: document.getElementById('title').value.trim(),
+        author: document.getElementById('author').value.trim(),
+        publisher: document.getElementById('publisher').value.trim(),
+        year: parseInt(document.getElementById('year').value) || null,
+        isbn: document.getElementById('isbn').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        addedAt: new Date().toISOString()
+      };
+
+      if (!book.title || !book.author) {
+        showMessage('Titolo e Autore sono obbligatori', true);
+        return;
+      }
+
+      const lib = getLibrary();
+      lib.push(book);
+      saveLibrary(lib);
+      document.getElementById('bookForm').reset();
+      showMessage('Libro aggiunto correttamente.');
+    }
+
+    function showMessage(msg, isError) {
+      const el = document.getElementById('message');
+      el.textContent = msg;
+      el.style.color = isError ? 'crimson' : 'green';
+      setTimeout(() => { el.textContent = ''; }, 3000);
+    }
+
+    // Scarica la biblioteca come file .json
+    function downloadLibrary() {
+      const lib = getLibrary();
+      const blob = new Blob([JSON.stringify(lib, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'biblioteca.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Carica un file .json selezionato dall'utente e lo salva in localStorage
+    function handleFileSelect(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) {
+            showMessage('File JSON non valido: ci si aspetta un array di libri', true);
+            return;
+          }
+          saveLibrary(data);
+          showMessage('Biblioteca caricata dal file (sovrascritta).');
+        } catch (err) {
+          showMessage('Errore nella lettura del file JSON', true);
+        }
+      };
+      reader.readAsText(file);
+      // reset input per permettere di ricaricare lo stesso file in seguito
+      evt.target.value = '';
+    }
+
+    document.getElementById('bookForm').addEventListener('submit', addBook);
+    document.getElementById('downloadBtn').addEventListener('click', downloadLibrary);
+    document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+
+    // Se si vuole, si può pre-popolare con qualche libro di esempio la prima volta:
+    if (!localStorage.getItem('biblioteca')) {
+      const example = [
+        { title:'Esempio: Il piccolo principe', author:'Antoine de Saint-Exupéry', publisher:'Gallimard', year:1943, isbn:'', notes:'', addedAt:new Date().toISOString() }
+      ];
+      saveLibrary(example);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!-- Solo il markup HTML della form. Nessun CSS o JavaScript in questo file. -->
+<html lang="it">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Biblioteca - Form inserimento libro</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 20px; color:#222 }
+            label { display:block; margin-top:8px }
+            input, select, textarea { width:100%; max-width:400px; padding:6px; }
+            button { margin-top:12px; padding:8px 12px; }
+        </style>
+    </head>
+    <body>
+        <h1 id="formtitle">Biblioteca - Form inserimento libro</h1>
+
+        <form class="form" id="bookForm" method="POST" onsubmit="salva_dati()">
+                <label>Titolo
+                    <input name="title" name="title" required placeholder="Inserisci titolo libro"/>
+                </label>
+
+                <label>Autore
+                    <input name="author" name="author" placeholder="Inserisci autore" required />
+                </label>
+
+                <label>Editore
+                    <input name="publisher" name="publisher" placeholder="Inserisci editore" />
+                </label>
+
+                <label>Genere
+                    <select name="genre" name="genere" placeholder="Inserisci genere">
+                        <option value="Giallo">Giallo</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Fantascienza">Fantascienza</option>
+                    </select>
+                </label>
+
+                <label>Anno pubblicazione
+                    <input type="date" name="year" name="anno" placeholder="Inserisci anno pubblicazione" />
+                </label>
+
+                <label>ISBN
+                    <input name="isbn" name="isbn" placeholder="Inserisci ISBN" />
+                </label>
+
+                <label>Note
+                    <textarea name="notes" name="notes" rows="3" placeholder="Inserisci note"></textarea>
+                </label>
+
+                <button type="submit">Aggiungi libro</button>
+        </form>
+    </body>
+</html>
